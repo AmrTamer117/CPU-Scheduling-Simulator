@@ -16,18 +16,17 @@ public class ContextSwitch {
     }
 
     public boolean shouldSwitch(Process selectedProcess) {
-        if (csTime <= 0 || selectedProcess == null || lastProcess == null) {
+        if (CS <= 0 || selectedProcess == null || lastProcess == null) {
             if (selectedProcess != null) {
                 lastProcess = selectedProcess;
             }
             return false;
         }
         if (!selectedProcess.getId().equals(lastProcess.getId())) {
-            remainingCsTime = csTime - 1;
+            remainingCsTime = CS - 1;
             lastProcess = selectedProcess;
             return true;
         }
-
         return false;
     }
     public void resetLastProcess() {

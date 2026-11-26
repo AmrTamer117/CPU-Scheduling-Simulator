@@ -29,8 +29,8 @@ public class QueueTracker {
         } else {
             for (Process p : tier1) {
                 System.out.println(
-                    "  " + p.getId()
-                    + " | Remaining: " + p.getRemainingTime()
+                    "  " + p.getId() + " | Remaining: " + p.getRemainingTime()
+                                     + " | Priority: " + p.getEffectivePriority()
                 );
             }
         }

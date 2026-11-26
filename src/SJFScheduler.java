@@ -29,4 +29,74 @@ public class SJFScheduler {
     public boolean isEmpty() {
         return readyQueue.isEmpty();
     }
+
+    public void run(List<Process> processes, int cs, boolean printLogs) {
+        readyQueue.clear();
+        ContextSwitch contextSwitch = new ContextSwitch(cs);
+
+        List<Process> pending = new ArrayList<>(processes);
+        pending.sort(Comparator.comparingInt(Process::getArrivalTime)
+                .thenComparing(Process::getId));
+
+        int time = 0;
+        int completed = 0;
+        int arrivalIndex = 0;
+        int total = processes.size();
+
+        while (completed < total) {
+            while (arrivalIndex < total && pending.get(arrivalIndex).getArrivalTime() <= time) {
+                addProcess(pending.get(arrivalIndex));
+                arrivalIndex++;
+            }
+
+            if (contextSwitch.isSwitching()) {
+                if (printLogs) {
+                    System.out.println("Time " + time + " | CPU: CONTEXT SWITCH");
+                }
+                time++;
+                continue;
+            }
+
+            Process current = selectNextProcess();
+            if (current == null) {
+                contextSwitch.resetLastProcess();
+                if (printLogs) {
+                    System.out.println("Time " + time + " | CPU: IDLE");
+                }
+                time++;
+                continue;
+            }
+
+            if (contextSwitch.shouldSwitch(current)) {
+                if (printLogs) {
+                    System.out.println("Time " + time + " | CPU: CONTEXT SWITCH");
+                }
+                time++;
+                continue;
+            }
+
+            if (printLogs) {
+                System.out.println("Time " + time + " | CPU: " + current.getId()
+                        + " (Remaining: " + current.getRemainingTime() + ")");
+            }
+
+            current.setFirstStartTime(time);
+            current.setRemainingTime(current.getRemainingTime() - 1);
+            time++;
+
+            if (current.getRemainingTime() == 0) {
+                current.setFinishTime(time);
+                removeProcess(current);
+                completed++;
+            } else {
+                updateProcess(current);
+            }
+        }
+
+        if (printLogs) {
+            System.out.println("Time " + time + " | All processes completed.");
+        }
+    }
+
+
 }

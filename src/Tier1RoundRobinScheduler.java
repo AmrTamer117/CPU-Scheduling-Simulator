@@ -43,4 +43,13 @@ public class Tier1RoundRobinScheduler {
         return readyQueue.isEmpty();
     }
 
+    public Process selectNextProcess() {
+        return readyQueue.poll();
+    }
+
+    public int getQuantum() {
+        return quantum;
+    }
+
 }
+

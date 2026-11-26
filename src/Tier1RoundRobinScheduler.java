@@ -19,20 +19,7 @@ public class Tier1RoundRobinScheduler {
     public void addProcess(Process process){
         readyQueue.add(process);
     }
-    // Execute next process
-    public Process executeNext() {
-        if (readyQueue.isEmpty()) return null;
 
-        Process process = readyQueue.poll();
-
-        int remainingTime = process.getRemainingTime();
-        int timeUsed = Math.min(quantum, remainingTime);
-
-        remainingTime -= timeUsed;
-        process.setRemainingTime(remainingTime);
-
-        return process;
-    }
     // Get ready queue
     public Queue<Process> getReadyQueue(){
         return new ArrayDeque<>(readyQueue);

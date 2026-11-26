@@ -4,7 +4,8 @@ import java.util.List;
 
 public class ACSScheduler {
 
-    public void run(List<Process> processes, int quantum, int cs, int agingInterval, boolean printLogs){
+    public void run(List<Process> processes, int quantum, int cs,
+                    int agingInterval, boolean printLogs) {
         Tier1RoundRobinScheduler tier1 = new Tier1RoundRobinScheduler(quantum);
         Tier2NonPreemptivePriorityScheduler tier2 = new Tier2NonPreemptivePriorityScheduler();
         AgingScheduler agingScheduler = new AgingScheduler(agingInterval);
@@ -12,7 +13,8 @@ public class ACSScheduler {
         QueueTracker queueTracker = new QueueTracker();
 
         List<Process> pending = new ArrayList<>(processes);
-        pending.sort(Comparator.comparingInt(Process::getArrivalTime).thenComparing(Process::getId));
+        pending.sort(Comparator.comparingInt(Process::getArrivalTime)
+                .thenComparing(Process::getId));
 
         int time = 0;
         int completed = 0;
@@ -21,19 +23,32 @@ public class ACSScheduler {
 
         Process currentProcess = null;
         boolean runningFromTier1 = false;
-        int quantumUsed =0;
+        int quantumUsed = 0;
 
-        while (completed < total){
+        while (completed < total) {
             while (arrivalIndex < total && pending.get(arrivalIndex).getArrivalTime() <= time) {
                 tier1.addProcess(pending.get(arrivalIndex));
                 arrivalIndex++;
             }
 
+            // A Tier 2 process selected for dispatch has not started running yet.
+            // If Tier 1 work arrives before its context switch finishes, put it
+            // back and dispatch Tier 1 first. A process already running in Tier 2
+            // is never preempted by this rule.
+            if (currentProcess != null && !runningFromTier1
+                    && contextSwitch.hasPendingSwitch() && !tier1.isEmpty()) {
+                tier2.addProcess(currentProcess);
+                currentProcess = null;
+                quantumUsed = 0;
+            }
+
             if (contextSwitch.isSwitching()) {
                 if (printLogs) {
-                    queueTracker.printState(time, null, tier1.getReadyQueue(), tier2.getReadyQueue(), true);
+                    queueTracker.printState(time, null, tier1.getReadyQueue(),
+                            tier2.getReadyQueue(), true);
                 }
-                agingScheduler.updateWaitingProcesses(tier2);
+                agingScheduler.updateWaitingProcesses(tier2,
+                        currentProcess != null && !runningFromTier1 ? currentProcess : null);
                 time++;
                 continue;
             }
@@ -50,11 +65,11 @@ public class ACSScheduler {
                 }
             }
 
-
             if (currentProcess == null) {
                 contextSwitch.resetLastProcess();
                 if (printLogs) {
-                    queueTracker.printState(time, null, tier1.getReadyQueue(), tier2.getReadyQueue(), false);
+                    queueTracker.printState(time, null, tier1.getReadyQueue(),
+                            tier2.getReadyQueue(), false);
                 }
                 time++;
                 continue;
@@ -62,17 +77,21 @@ public class ACSScheduler {
 
             if (contextSwitch.shouldSwitch(currentProcess)) {
                 if (printLogs) {
-                    queueTracker.printState(time, null, tier1.getReadyQueue(), tier2.getReadyQueue(), true);
+                    queueTracker.printState(time, null, tier1.getReadyQueue(),
+                            tier2.getReadyQueue(), true);
                 }
-                agingScheduler.updateWaitingProcesses(tier2);
+                agingScheduler.updateWaitingProcesses(tier2,
+                        !runningFromTier1 ? currentProcess : null);
                 time++;
                 continue;
             }
 
             if (printLogs) {
-                queueTracker.printState(time, currentProcess, tier1.getReadyQueue(), tier2.getReadyQueue(), false);
+                queueTracker.printState(time, currentProcess, tier1.getReadyQueue(),
+                        tier2.getReadyQueue(), false);
             }
 
+            contextSwitch.markRunning(currentProcess);
             currentProcess.setFirstStartTime(time);
             currentProcess.setRemainingTime(currentProcess.getRemainingTime() - 1);
             if (runningFromTier1) {
@@ -80,7 +99,6 @@ public class ACSScheduler {
             }
 
             agingScheduler.updateWaitingProcesses(tier2);
-
             time++;
 
             if (currentProcess.getRemainingTime() == 0) {
@@ -97,8 +115,10 @@ public class ACSScheduler {
                 quantumUsed = 0;
             }
         }
+
         if (printLogs) {
-            queueTracker.printState(time, null, tier1.getReadyQueue(), tier2.getReadyQueue(), false);
+            queueTracker.printState(time, null, tier1.getReadyQueue(),
+                    tier2.getReadyQueue(), false);
         }
     }
 }

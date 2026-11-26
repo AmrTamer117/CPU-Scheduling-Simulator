@@ -80,6 +80,7 @@ public class SJFScheduler {
                         + " (Remaining: " + current.getRemainingTime() + ")");
             }
 
+            contextSwitch.markRunning(current);
             current.setFirstStartTime(time);
             current.setRemainingTime(current.getRemainingTime() - 1);
             time++;

@@ -43,11 +43,12 @@ public class Main {
         int[] csValues = {0, 1, 2};
 
         for (int cs : csValues) {
-            for (int q : quantums) {
-                List<Process> expSjf = MetricsCalculator.cloneProcesses(baseProcesses);
-                sjf.run(expSjf, cs, false);
-                MetricsCalculator.printExperimentRow(q, cs, "Preemptive SJF", expSjf);
+            // SJF does not use a quantum, so calculate it only once per CS value.
+            List<Process> expSjf = MetricsCalculator.cloneProcesses(baseProcesses);
+            sjf.run(expSjf, cs, false);
+            MetricsCalculator.printSjfExperimentRow(cs, expSjf);
 
+            for (int q : quantums) {
                 List<Process> expAcs = MetricsCalculator.cloneProcesses(baseProcesses);
                 acs.run(expAcs, q, cs, agingInterval, false);
                 MetricsCalculator.printExperimentRow(q, cs, "ACS", expAcs);

@@ -91,6 +91,15 @@ public class MetricsCalculator {
                 quantum, cs, schedulerName, awt, atat, art);
     }
 
+
+    public static void printSjfExperimentRow(int cs, List<Process> processes) {
+        double awt = calculateAverageWaitingTime(processes);
+        double atat = calculateAverageTurnaroundTime(processes);
+        double art = calculateAverageResponseTime(processes);
+        System.out.printf("Q=-- | CS=%-2d | %-15s | AWT: %-6.2f | ATAT: %-6.2f | ART: %-6.2f%n",
+                cs, "Preemptive SJF", awt, atat, art);
+    }
+
     private static void validateProcessTimestamps(Process p){
         if (p.getFirstStartTime() == -1 || p.getFinishTime() ==-1){
             throw new IllegalStateException(

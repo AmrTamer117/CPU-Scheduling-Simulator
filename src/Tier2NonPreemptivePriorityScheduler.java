@@ -1,6 +1,6 @@
 import java.util.ArrayList;
-import java.util.List;
 import java.util.Comparator;
+import java.util.List;
 import java.util.PriorityQueue;
 
 public class Tier2NonPreemptivePriorityScheduler {
@@ -9,11 +9,11 @@ public class Tier2NonPreemptivePriorityScheduler {
 
     public Tier2NonPreemptivePriorityScheduler() {
         comparator = Comparator.comparingInt(Process::getEffectivePriority)
-                .thenComparingInt(Process::getArrivalTime).thenComparing(Process::getId);
+                .thenComparingInt(Process::getArrivalTime)
+                .thenComparingInt(Process::getPid);
         readyQueue = new PriorityQueue<>(comparator);
-
     }
-    
+
     public void addProcess(Process process) {
         readyQueue.add(process);
     }
@@ -38,5 +38,4 @@ public class Tier2NonPreemptivePriorityScheduler {
         readyQueue.clear();
         readyQueue.addAll(temp);
     }
-
 }

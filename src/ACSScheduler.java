@@ -6,6 +6,13 @@ public class ACSScheduler {
 
     public void run(List<Process> processes, int quantum, int cs,
                     int agingInterval, boolean printLogs) {
+        if (processes == null) {
+            throw new IllegalArgumentException("Process list cannot be null");
+        }
+        for (Process p : processes) {
+            p.resetState();
+        }
+
         Tier1RoundRobinScheduler tier1 = new Tier1RoundRobinScheduler(quantum);
         Tier2NonPreemptivePriorityScheduler tier2 = new Tier2NonPreemptivePriorityScheduler();
         AgingScheduler agingScheduler = new AgingScheduler(agingInterval);
@@ -14,7 +21,7 @@ public class ACSScheduler {
 
         List<Process> pending = new ArrayList<>(processes);
         pending.sort(Comparator.comparingInt(Process::getArrivalTime)
-                .thenComparing(Process::getId));
+                .thenComparingInt(Process::getPid));
 
         int time = 0;
         int completed = 0;
@@ -32,14 +39,14 @@ public class ACSScheduler {
             }
 
             // A Tier 2 process selected for dispatch has not started running yet.
-            // If Tier 1 work arrives before its context switch finishes, put it
-            // back and dispatch Tier 1 first. A process already running in Tier 2
-            // is never preempted by this rule.
+            // If Tier 1 work arrives before its context switch finishes, abort the
+            // pending switch, return it to Tier 2, and dispatch Tier 1 first.
             if (currentProcess != null && !runningFromTier1
                     && contextSwitch.hasPendingSwitch() && !tier1.isEmpty()) {
                 tier2.addProcess(currentProcess);
                 currentProcess = null;
                 quantumUsed = 0;
+                contextSwitch.abortPendingSwitch();
             }
 
             if (contextSwitch.isSwitching()) {
